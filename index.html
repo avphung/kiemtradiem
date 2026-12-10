@@ -37,6 +37,9 @@
     td { font-size: 18px; font-weight: 600; }
     .tb { margin-top: 6px; text-align: center; font-size: 17px; }
     .tb b { color: #0b5cad; font-size: 22px; }
+    .tieude { font-size: 14px; font-weight: 600; color: #475569; margin: 6px 0; }
+    .ghichu { background: #fff7e6; color: #92400e; padding: 10px 12px; border-radius: 8px;
+              font-size: 14px; line-height: 1.5; margin-bottom: 10px; }
   </style>
 </head>
 <body>
@@ -88,7 +91,12 @@
     tx:  function (h) { return h === 'DDGTX' || h === 'TX' || h === 'DTX' || h === 'DIEMTX'; },
     gk:  function (h) { return h === 'GK' || /(DDG|DIEM|D)GK$/.test(h) || h.indexOf('GIUAKY') >= 0 || h.indexOf('GIUAHK') >= 0; },
     ck:  function (h) { return h === 'CK' || /(DDG|DIEM|D)CK$/.test(h) || h.indexOf('CUOIKY') >= 0 || h.indexOf('CUOIHK') >= 0; },
-    tb:  function (h) { return h.indexOf('DTB') === 0; }
+    tb:  function (h) { return h.indexOf('DTB') === 0; },
+    gklt: function (h) { return h.indexOf('GKLYTHUYET') === 0; },
+    gkth: function (h) { return h.indexOf('GKTHUCHANH') === 0; },
+    cklt: function (h) { return h.indexOf('CKLYTHUYET') === 0; },
+    ckth: function (h) { return h.indexOf('CKTHUCHANH') === 0; },
+    ghichu: function (h) { return h.indexOf('GHICHU') === 0; }
   };
 
   // Đổi ngày sinh (dạng ngày của Excel hoặc chữ "05/09/2013") thành các mật khẩu hợp lệ
@@ -169,7 +177,8 @@
       ds.push({
         ma: g('ma'), lop: lop, ten: ten, ns: idx.ns >= 0 ? row[idx.ns] : '',
         tx: txCols.map(function (t) { return hienSo(row[t.cot]); }),
-        gk: g('gk'), ck: g('ck'), tb: g('tb')
+        gk: g('gk'), ck: g('ck'), tb: g('tb'),
+        gklt: g('gklt'), gkth: g('gkth'), cklt: g('cklt'), ckth: g('ckth'), ghichu: g('ghichu')
       });
     }
 
@@ -180,7 +189,8 @@
     });
     if (!txHien.length && txCols.length) txHien = [0];
 
-    return { ds: ds, txCols: txCols, txHien: txHien };
+    var coChiTiet = ['gklt', 'gkth', 'cklt', 'ckth'].some(function (k) { return idx[k] >= 0; });
+    return { ds: ds, txCols: txCols, txHien: txHien, coChiTiet: coChiTiet, coGhiChu: idx.ghichu >= 0 };
   }
 
   // ===== GIAO DIỆN =====
@@ -306,6 +316,12 @@
 
     var cotTx = b.txHien.map(function (j) { return [b.txCols[j].ten, d.tx[j]]; });
     kqBox.appendChild(bangDiem(cotTx.concat([['GK', d.gk], ['CK', d.ck]])));
+    if (b.coChiTiet && (d.gklt || d.gkth || d.cklt || d.ckth)) {
+      kqBox.appendChild(el('div', 'Chi tiết giữa kỳ và cuối kỳ', 'tieude'));
+      kqBox.appendChild(bangDiem([['GK lý thuyết', d.gklt], ['GK thực hành', d.gkth],
+                                  ['CK lý thuyết', d.cklt], ['CK thực hành', d.ckth]]));
+    }
+    if (b.coGhiChu && d.ghichu) kqBox.appendChild(el('div', d.ghichu, 'ghichu'));
 
     // Lấy ĐTB trong file; nếu file chưa có thì tự tính (Tổng TX + 2×GK + 3×CK) / (số TX + 5)
     var tbVal = d.tb;
